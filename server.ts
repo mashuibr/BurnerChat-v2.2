@@ -8,6 +8,13 @@ const dev = true
 const app = next({ dev })
 const handler = app.getRequestHandler()
 
+// Define the ChatMessage type
+type ChatMessage = {
+  user: string
+  message: string
+  room: string
+}
+
 app.prepare().then(() => {
 
     console.log("Next.js prepared")
@@ -17,11 +24,24 @@ app.prepare().then(() => {
     const io = new Server(server)
 
     io.on("connection", (socket) => {
-
         console.log("User connected:", socket.id)
 
-        socket.on("chat message", (msg: string) => {
-            io.emit("chat message", msg)
+        socket.on("join-room", (room: string) => {
+            socket.rooms.forEach((r) => {
+                if (r !== socket.id) {
+                socket.leave(r)
+                }
+            })
+
+            socket.join(room)
+
+            console.log(`${socket.id} joined room ${room}`)
+        })
+
+        socket.on("chat message", (msg: ChatMessage) => {
+            socket.on("chat message", (data: ChatMessage) => {
+                io.to(data.room).emit("chat message", data)
+            })
         })
 
     })

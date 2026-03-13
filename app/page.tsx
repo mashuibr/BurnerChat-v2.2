@@ -19,11 +19,9 @@ export default function Home() {
   const [room, setRoom] = useState("friends")
   const [message, setMessage] = useState<string>("")
   const [messages, setMessages] = useState<ChatMessage[]>([])
+  const [joinedRoom, setJoinedRoom] = useState("")
 
   useEffect(() => {
-
-    socket.emit("join-room", room)
-
     socket.on("chat message", (msg: ChatMessage) => {
       setMessages((prev) => [...prev, msg])
     })
@@ -32,9 +30,16 @@ export default function Home() {
     }
   }, [room])
 
+  const joinRoom = () => {
+    if (!room) return
+
+    socket.emit("join-room", room)
+    setJoinedRoom(room)
+  }
+
   const sendMessage = () => {
 
-    if (!message || !username) return
+    if (!message || !username || !joinedRoom) return
 
     socket.emit("chat message", {
       user: username,
@@ -57,12 +62,24 @@ export default function Home() {
       />
 
       <input
-        className="border p-2 mb-4"
+        className="border p-2 mb-2"
         placeholder="Room name"
         value={room}
         onChange={(e) => setRoom(e.target.value)}
       />
-      
+
+      <button
+        className="bg-blue-500 text-white px-4 py-2 mb-4"
+        onClick={joinRoom}
+        disabled={joinedRoom === room}
+      >
+        Join Room
+      </button>
+      {joinedRoom && (
+        <p className="text-green-600 mb-4">
+          Joined room: {joinedRoom}
+        </p>
+      )}
       <div className="border p-4 h-64 overflow-y-auto mb-4">
         {messages.map((msg, i) => (
           <p key={i}>
